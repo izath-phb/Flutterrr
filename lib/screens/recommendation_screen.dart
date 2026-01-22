@@ -1,320 +1,186 @@
-// screens/recommendation_screen.dart
-
-import 'dart:convert';
 import 'package:flutter/material.dart';
-import 'package:http/http.dart' as http;
+import '../data/food_data.dart';
+import '../data/user_state.dart';
 
-class RecommendationScreen extends StatefulWidget {
-  final int initialTabIndex;
+class RecommendationScreen extends StatelessWidget {
+  const RecommendationScreen({super.key});
 
-  const RecommendationScreen({super.key, this.initialTabIndex = 0});
-
-  @override
-  State<RecommendationScreen> createState() => _RecommendationScreenState();
-}
-
-class _RecommendationScreenState extends State<RecommendationScreen>
-    with SingleTickerProviderStateMixin {
-  String selectedBMI = 'normal';
-  late TabController _tabController;
-
-  // Data dari backend
-  List<dynamic> foodLowCalorie = [];
-  List<dynamic> foodBalanced = [];
-  List<dynamic> foodHighCalorie = [];
-  List<dynamic> exercises = [];
-  String waterRecommendation = '';
-  String sleepRecommendation = '';
-  bool isLoading = true;
-
-  final String apiUrl =
-      'https://backend-leapcell-izathbsl2700-7il5gh7b.leapcell.dev/api/lifestyle';
-  @override
-  void initState() {
-    super.initState();
-    _tabController = TabController(
-      length: 4,
-      vsync: this,
-      initialIndex: widget.initialTabIndex,
-    );
-    fetchAllRecommendations();
-  }
-
-  Future<void> fetchAllRecommendations() async {
-    setState(() => isLoading = true);
-
-    try {
-      // 1. Makanan
-      final foodResponse = await http.get(
-        Uri.parse('$apiUrl/foods?bmi=$selectedBMI'),
-      );
-      // 2. Olahraga
-      final exerciseResponse = await http.get(
-        Uri.parse('$apiUrl/exercises?bmi=$selectedBMI'),
-      );
-      // 3. Air
-      final waterResponse = await http.get(
-        Uri.parse('$apiUrl/water?bmi=$selectedBMI'),
-      );
-      // 4. Tidur
-      final sleepResponse = await http.get(
-        Uri.parse('$apiUrl/sleep?bmi=$selectedBMI'),
-      );
-
-      if (foodResponse.statusCode == 200 &&
-          exerciseResponse.statusCode == 200 &&
-          waterResponse.statusCode == 200 &&
-          sleepResponse.statusCode == 200) {
-        final foodData = jsonDecode(foodResponse.body);
-        final exerciseData = jsonDecode(exerciseResponse.body);
-
-        setState(() {
-          foodLowCalorie = foodData['low_calorie'] ?? [];
-          foodBalanced = foodData['balanced'] ?? [];
-          foodHighCalorie = foodData['high_calorie'] ?? [];
-
-          exercises = exerciseData ?? [];
-          waterRecommendation = jsonDecode(
-            waterResponse.body,
-          )['recommendation'];
-          sleepRecommendation = jsonDecode(
-            sleepResponse.body,
-          )['recommendation'];
-          isLoading = false;
-        });
-      } else {
-        setState(() => isLoading = false);
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Gagal mengambil data dari server')),
-        );
-      }
-    } catch (e) {
-      setState(() => isLoading = false);
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text('Error: $e')));
+  // ================= ICON OLAHRAGA =================
+  IconData _getExerciseIcon(String name) {
+    switch (name.toLowerCase()) {
+      case 'jalan kaki':
+        return Icons.directions_walk;
+      case 'lari':
+        return Icons.directions_run;
+      case 'push-up':
+        return Icons.fitness_center;
+      case 'bersepeda':
+        return Icons.directions_bike;
+      case 'yoga':
+        return Icons.self_improvement;
+      default:
+        return Icons.sports;
     }
   }
 
-  @override
-  void dispose() {
-    _tabController.dispose();
-    super.dispose();
+  Color _getExerciseColor(String name) {
+    switch (name.toLowerCase()) {
+      case 'jalan kaki':
+        return Colors.green;
+      case 'lari':
+        return Colors.red;
+      case 'push-up':
+        return Colors.orange;
+      case 'bersepeda':
+        return Colors.blue;
+      case 'yoga':
+        return Colors.purple;
+      default:
+        return Colors.teal;
+    }
+  }
+
+  // ================= REKOMENDASI OLAHRAGA =================
+  String _exerciseRecommendation(String bmi) {
+    switch (bmi) {
+      case 'kurus':
+        return 'Olahraga ringan–sedang\n20–30 menit, 3–4x/minggu';
+      case 'normal':
+        return 'Olahraga rutin\n30 menit, 4–5x/minggu';
+      case 'overweight':
+        return 'Fokus kardio ringan–sedang\n30–45 menit, 5x/minggu';
+      case 'obesitas':
+        return 'Olahraga intensitas ringan\n20–30 menit, 5x/minggu';
+      default:
+        return 'Olahraga sesuai kemampuan tubuh';
+    }
   }
 
   @override
   Widget build(BuildContext context) {
+    final bmiStatus = UserState.bmiCategory ?? 'normal';
+
+    final activities = FoodData.exercises
+        .where((e) => e.suitableFor.contains(bmiStatus))
+        .toList();
+
+    final sleeps = FoodData.sleepPatterns
+        .where((s) => s.suitableFor.contains(bmiStatus))
+        .toList();
+
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Rekomendasi Pola Hidup'),
-        backgroundColor: const Color(0xFF1A1A1A),
-        bottom: TabBar(
-          controller: _tabController,
-          labelColor: const Color(0xFF00BFA5),
-          unselectedLabelColor: Colors.grey,
-          indicatorColor: const Color(0xFF00BFA5),
-          tabs: const [
-            Tab(text: 'Makanan'),
-            Tab(text: 'Olahraga'),
-            Tab(text: 'Minum'),
-            Tab(text: 'Tidur'),
-          ],
-        ),
+        title: const Text('Aktivitas & Pola Hidup'),
+        centerTitle: true,
       ),
-      body: Column(
+      body: ListView(
+        padding: const EdgeInsets.all(16),
         children: [
-          Padding(
-            padding: const EdgeInsets.all(16.0),
-            child: DropdownButtonFormField<String>(
-              value: selectedBMI,
-              decoration: const InputDecoration(
-                labelText: 'Status BMI Anda',
-                prefixIcon: Icon(Icons.fitness_center),
+          // ================= HEADER =================
+          Container(
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              gradient: const LinearGradient(
+                colors: [Colors.green, Colors.teal],
               ),
-              items: const [
-                DropdownMenuItem(
-                  value: 'kurus',
-                  child: Text('Kurus (Underweight)'),
-                ),
-                DropdownMenuItem(value: 'normal', child: Text('Normal')),
-                DropdownMenuItem(
-                  value: 'overweight',
-                  child: Text('Overweight'),
-                ),
-                DropdownMenuItem(
-                  value: 'obesitas',
-                  child: Text('Obesitas (Obese)'),
-                ),
-              ],
-              onChanged: (value) {
-                setState(() => selectedBMI = value!);
-                fetchAllRecommendations();
-              },
+              borderRadius: BorderRadius.circular(16),
+            ),
+            child: const Text(
+              'Rekomendasi Gaya Hidup Sehat\nBerdasarkan BMI Anda',
+              style: TextStyle(
+                color: Colors.white,
+                fontSize: 18,
+                fontWeight: FontWeight.bold,
+              ),
             ),
           ),
-          Expanded(
-            child: isLoading
-                ? const Center(child: CircularProgressIndicator())
-                : TabBarView(
-                    controller: _tabController,
-                    children: [
-                      _buildFoodTab(),
-                      _buildExerciseTab(),
-                      _buildWaterTab(),
-                      _buildSleepTab(),
-                    ],
-                  ),
+
+          const SizedBox(height: 24),
+
+          // ================= AKTIVITAS OLAHRAGA =================
+          const Text(
+            '🏃 Aktivitas & Olahraga',
+            style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
           ),
-        ],
-      ),
-    );
-  }
 
-  Widget _buildFoodTab() {
-    List<dynamic> foods = [];
-    Color color = Colors.white;
-    String title = '';
+          const SizedBox(height: 12),
 
-    if (selectedBMI == 'overweight' || selectedBMI == 'obesitas') {
-      foods = foodLowCalorie;
-      color = Colors.green;
-      title = 'Makanan Rendah Kalori';
-    } else if (selectedBMI == 'normal') {
-      foods = foodBalanced;
-      color = Colors.blue;
-      title = 'Makanan Seimbang';
-    } else if (selectedBMI == 'kurus') {
-      foods = foodHighCalorie;
-      color = Colors.orange;
-      title = 'Makanan Tinggi Kalori';
-    }
+          ...activities.map((activity) {
+            final iconColor = _getExerciseColor(activity.name);
 
-    return SingleChildScrollView(
-      padding: const EdgeInsets.all(16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            title,
-            style: TextStyle(
-              fontSize: 20,
-              fontWeight: FontWeight.bold,
-              color: color,
-            ),
-          ),
-          const SizedBox(height: 16),
-          SizedBox(
-            height: 200,
-            child: ListView.builder(
-              scrollDirection: Axis.horizontal,
-              itemCount: foods.length,
-              itemBuilder: (context, index) {
-                final food = foods[index];
-                return Container(
-                  width: 160,
-                  margin: const EdgeInsets.only(right: 12),
-                  child: Card(
-                    color: Colors.grey[900],
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Padding(
-                      padding: const EdgeInsets.all(12),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            food['name'],
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            '${food['calories_per_100g']} kcal/100g',
-                            style: TextStyle(color: color),
-                          ),
-                          Text(
-                            'P: ${food['protein']}g, K: ${food['carbs']}g, L: ${food['fat']}g',
-                            style: const TextStyle(
-                              color: Colors.grey,
-                              fontSize: 12,
-                            ),
-                          ),
-                          Text(
-                            food['meal_type'],
-                            style: const TextStyle(
-                              color: Colors.grey,
-                              fontSize: 12,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
+            return Card(
+              elevation: 4,
+              margin: const EdgeInsets.only(bottom: 12),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(16),
+              ),
+              child: ListTile(
+                leading: CircleAvatar(
+                  backgroundColor: iconColor.withOpacity(0.15),
+                  child: Icon(
+                    _getExerciseIcon(activity.name),
+                    color: iconColor,
                   ),
-                );
-              },
+                ),
+                title: Text(
+                  activity.name,
+                  style: const TextStyle(fontWeight: FontWeight.bold),
+                ),
+                subtitle: Text(
+                  '${activity.caloriesPerMinute} kcal/menit\n'
+                  '${activity.description}\n\n'
+                  '📌 ${_exerciseRecommendation(bmiStatus)}',
+                ),
+                isThreeLine: true,
+                onTap: () {
+                  UserState.saveActivity(activity.name);
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text('${activity.name} disimpan'),
+                      behavior: SnackBarBehavior.floating,
+                    ),
+                  );
+                },
+              ),
+            );
+          }),
+
+          const SizedBox(height: 24),
+
+          // ================= POLA TIDUR =================
+          const Text(
+            '😴 Pola Tidur Sehat',
+            style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+          ),
+
+          const SizedBox(height: 12),
+
+          ...sleeps.map(
+            (sleep) => Card(
+              color: const Color.fromARGB(255, 12, 154, 255),
+              elevation: 3,
+              margin: const EdgeInsets.only(bottom: 12),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(16),
+              ),
+              child: ListTile(
+                leading: CircleAvatar(
+                  backgroundColor: const Color.fromARGB(255, 5, 138, 248),
+                  child: const Icon(
+                    Icons.bedtime,
+                    color: Color.fromARGB(255, 103, 185, 252),
+                  ),
+                ),
+                title: Text(
+                  sleep.title,
+                  style: const TextStyle(fontWeight: FontWeight.bold),
+                ),
+                subtitle: Text('${sleep.duration}\n${sleep.description}'),
+                isThreeLine: true,
+              ),
             ),
           ),
         ],
-      ),
-    );
-  }
-
-  Widget _buildExerciseTab() {
-    if (exercises.isEmpty) {
-      return const Center(
-        child: Text(
-          'Tidak ada rekomendasi olahraga',
-          style: TextStyle(color: Colors.grey),
-        ),
-      );
-    }
-
-    return ListView.builder(
-      padding: const EdgeInsets.all(16),
-      itemCount: exercises.length,
-      itemBuilder: (context, index) {
-        final exercise = exercises[index];
-        return Card(
-          color: Colors.grey[900],
-          margin: const EdgeInsets.only(bottom: 8),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
-          ),
-          child: ListTile(
-            leading: const Icon(Icons.fitness_center, color: Color(0xFF00BFA5)),
-            title: Text(
-              exercise['name'],
-              style: const TextStyle(color: Colors.white),
-            ),
-            subtitle: Text(
-              exercise['description'],
-              style: const TextStyle(color: Colors.grey),
-            ),
-          ),
-        );
-      },
-    );
-  }
-
-  Widget _buildWaterTab() {
-    return SingleChildScrollView(
-      padding: const EdgeInsets.all(16),
-      child: Text(
-        waterRecommendation,
-        style: const TextStyle(color: Colors.white),
-      ),
-    );
-  }
-
-  Widget _buildSleepTab() {
-    return SingleChildScrollView(
-      padding: const EdgeInsets.all(16),
-      child: Text(
-        sleepRecommendation,
-        style: const TextStyle(color: Colors.white),
       ),
     );
   }

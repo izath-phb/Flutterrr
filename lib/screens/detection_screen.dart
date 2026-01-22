@@ -1,8 +1,10 @@
-import 'package:flutter/material.dart';
-import 'detection_result_screen.dart';
-import 'package:image_picker/image_picker.dart';
 import 'dart:io';
-import '../services/detection_service.dart';
+import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
+
+import 'detection_result_screen.dart';
+import 'detection_makanan_screen.dart';
+import '../widgets/floating_chatbot.dart';
 
 class DetectionScreen extends StatefulWidget {
   final bool isFoodDetectionMode;
@@ -14,7 +16,7 @@ class DetectionScreen extends StatefulWidget {
 }
 
 class _DetectionScreenState extends State<DetectionScreen> {
-  // ================= PERSONAL DATA =================
+  // ================= BIODATA =================
   final _nameController = TextEditingController();
   final _ageController = TextEditingController();
   final _heightController = TextEditingController();
@@ -23,25 +25,12 @@ class _DetectionScreenState extends State<DetectionScreen> {
   String _gender = 'Pria';
   final List<String> _genders = ['Pria', 'Wanita'];
 
-  // ================= FOOD INPUT =================
+  // ================= MAKANAN =================
   final _foodNameController = TextEditingController();
   final _portionController = TextEditingController();
 
   // ================= STATE =================
   File? _image;
-  bool _isFoodDetection = false;
-  double _bmi = 0.0;
-  String _category = '';
-
-  @override
-  void initState() {
-    super.initState();
-    if (widget.isFoodDetectionMode) {
-      Future.delayed(Duration.zero, () {
-        _pickImage(ImageSource.camera, true);
-      });
-    }
-  }
 
   @override
   void dispose() {
@@ -60,55 +49,11 @@ class _DetectionScreenState extends State<DetectionScreen> {
     final pickedFile = await picker.pickImage(source: source);
 
     if (pickedFile != null) {
-      setState(() {
-        _image = File(pickedFile.path);
-        _isFoodDetection = isFood;
-      });
+      setState(() => _image = File(pickedFile.path));
 
       if (isFood) {
-        _simulateAIAnalysis();
-      } else {
-        await _uploadBodyToBackend();
+        _simulateFoodAIResult();
       }
-    }
-  }
-
-  // ================= BACKEND BODY DETECTION =================
-  Future<void> _uploadBodyToBackend() async {
-    if (_image == null) return;
-
-    try {
-      final result = await DetectionService.uploadBodyImage(_image!);
-
-      Navigator.push(
-        context,
-        MaterialPageRoute(
-          builder: (_) => DetectionResultScreen(
-            bmi: result['bmi'],
-            kategori: _normalizeCategory(result['cnn_prediction']),
-          ),
-        ),
-      );
-    } catch (e) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text('Gagal mendeteksi tubuh')));
-    }
-  }
-
-  // ================= CATEGORY NORMALIZER =================
-  String _normalizeCategory(String cat) {
-    switch (cat.toLowerCase()) {
-      case 'underweight':
-        return 'Kurus';
-      case 'normal':
-        return 'Normal';
-      case 'overweight':
-        return 'Overweight';
-      case 'obese':
-        return 'Obesitas';
-      default:
-        return cat;
     }
   }
 
@@ -121,215 +66,205 @@ class _DetectionScreenState extends State<DetectionScreen> {
   }
 
   void _calculateBMI() {
-    if (_nameController.text.isEmpty || _ageController.text.isEmpty) {
+    if (_nameController.text.isEmpty ||
+        _ageController.text.isEmpty ||
+        _heightController.text.isEmpty ||
+        _weightController.text.isEmpty) {
       ScaffoldMessenger.of(
         context,
-      ).showSnackBar(const SnackBar(content: Text('Mohon isi Nama dan Usia')));
+      ).showSnackBar(const SnackBar(content: Text('Lengkapi semua data BMI')));
       return;
     }
 
-    double height = double.tryParse(_heightController.text) ?? 0;
-    double weight = double.tryParse(_weightController.text) ?? 0;
+    final height = double.tryParse(_heightController.text);
+    final weight = double.tryParse(_weightController.text);
 
-    if (height <= 0 || weight <= 0) {
+    if (height == null || weight == null || height <= 0 || weight <= 0) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Tinggi dan berat tidak valid')),
+        const SnackBar(content: Text('Tinggi atau berat tidak valid')),
       );
       return;
     }
 
-    height /= 100;
-    _bmi = weight / (height * height);
-    _category = _getBMICategory(_bmi);
+    final bmi = weight / ((height / 100) * (height / 100));
 
     Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (_) => DetectionResultScreen(bmi: _bmi, kategori: _category),
+        builder: (_) =>
+            DetectionResultScreen(bmi: bmi, kategori: _getBMICategory(bmi)),
       ),
     );
   }
 
-  // ================= SIMULASI AI (FOOD) =================
-  void _simulateAIAnalysis() {
-    if (_isFoodDetection) {
-      double calories = 350.0;
-      String food = 'Nasi Ayam';
-
+  // ================= MAKANAN =================
+  void _analyzeFoodManual() {
+    if (_foodNameController.text.isEmpty || _portionController.text.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            'Terdeteksi $food dengan ${calories.toStringAsFixed(0)} kcal',
-          ),
-        ),
+        const SnackBar(content: Text('Isi nama makanan dan porsi')),
       );
+      return;
     }
+
+    final portion = double.tryParse(_portionController.text);
+    if (portion == null || portion <= 0) return;
+
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => DetectionMakananScreen(
+          foodName: _foodNameController.text,
+          portion: portion,
+          calories: portion * 2.5,
+        ),
+      ),
+    );
+  }
+
+  void _simulateFoodAIResult() {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => const DetectionMakananScreen(
+          foodName: 'Nasi Ayam',
+          portion: 150,
+          calories: 450,
+        ),
+      ),
+    );
   }
 
   // ================= UI =================
   @override
   Widget build(BuildContext context) {
-    if (widget.isFoodDetectionMode) {
-      return const Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            CircularProgressIndicator(color: Color(0xFF00BFA5)),
-            SizedBox(height: 20),
-            Text(
-              'Menganalisis makanan...',
-              style: TextStyle(color: Colors.white),
-            ),
-          ],
-        ),
-      );
-    }
+    final screenHeight = MediaQuery.of(context).size.height;
 
-    return SingleChildScrollView(
-      padding: const EdgeInsets.all(16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+    return Scaffold(
+      body: Stack(
         children: [
-          const Text(
-            'Deteksi Kesehatan',
-            style: TextStyle(
-              fontSize: 24,
-              fontWeight: FontWeight.bold,
-              color: Colors.white,
-            ),
-          ),
-          const SizedBox(height: 20),
-
-          _buildDetectionCard(
-            title: 'Deteksi Bentuk Tubuh (BMI)',
-            icon: Icons.person,
-            subtitle: 'Foto tubuh untuk estimasi BMI',
-            onTap: () => _pickImage(ImageSource.camera, false),
-            onLongPress: () => _pickImage(ImageSource.gallery, false),
-          ),
-          const SizedBox(height: 16),
-
-          _buildDetectionCard(
-            title: 'Deteksi Kalori Makanan',
-            icon: Icons.fastfood,
-            subtitle: 'Foto makanan untuk estimasi kalori',
-            onTap: () => _pickImage(ImageSource.camera, true),
-            onLongPress: () => _pickImage(ImageSource.gallery, true),
-          ),
-
-          if (_image != null) ...[
-            const SizedBox(height: 20),
-            Center(
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(12),
-                child: Image.file(_image!, height: 200),
+          // ================= MAIN CONTENT =================
+          Container(
+            decoration: const BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [Color(0xFF0D7377), Color(0xFF212121)],
               ),
             ),
-          ],
-
-          const SizedBox(height: 30),
-
-          // ================= BMI INPUT =================
-          const Text(
-            'Input Data BMI',
-            style: TextStyle(
-              fontSize: 18,
-              color: Colors.white,
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-          const SizedBox(height: 16),
-
-          _buildTextField(_nameController, 'Nama Lengkap', Icons.person),
-          _buildTextField(_ageController, 'Usia', Icons.cake, isNumber: true),
-
-          DropdownButtonFormField<String>(
-            value: _gender,
-            items: _genders
-                .map((e) => DropdownMenuItem(value: e, child: Text(e)))
-                .toList(),
-            onChanged: (v) => setState(() => _gender = v!),
-            decoration: const InputDecoration(
-              labelText: 'Jenis Kelamin',
-              prefixIcon: Icon(Icons.wc, color: Color(0xFF00BFA5)),
-            ),
-          ),
-          const SizedBox(height: 16),
-
-          _buildTextField(
-            _heightController,
-            'Tinggi (cm)',
-            Icons.height,
-            isNumber: true,
-          ),
-          _buildTextField(
-            _weightController,
-            'Berat (kg)',
-            Icons.monitor_weight,
-            isNumber: true,
-          ),
-
-          const SizedBox(height: 20),
-          SizedBox(
-            width: double.infinity,
-            child: ElevatedButton(
-              onPressed: _calculateBMI,
-              child: const Text('Hitung BMI'),
-            ),
-          ),
-
-          const SizedBox(height: 30),
-          const Divider(color: Colors.grey),
-
-          // ================= FOOD MANUAL =================
-          const Text(
-            'Input Makanan Manual',
-            style: TextStyle(
-              fontSize: 18,
-              color: Colors.white,
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-          const SizedBox(height: 16),
-
-          _buildTextField(_foodNameController, 'Nama Makanan', Icons.fastfood),
-          _buildTextField(
-            _portionController,
-            'Porsi (gram)',
-            Icons.scale,
-            isNumber: true,
-          ),
-
-          const SizedBox(height: 20),
-          SizedBox(
-            width: double.infinity,
-            child: ElevatedButton.icon(
-              icon: const Icon(Icons.restaurant),
-              label: const Text('Analisis Kalori'),
-              onPressed: () {
-                if (_foodNameController.text.isEmpty ||
-                    _portionController.text.isEmpty) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('Isi nama makanan dan porsi')),
-                  );
-                  return;
-                }
-
-                double calories = 250.0;
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    content: Text(
-                      '${_foodNameController.text} ≈ ${calories.toStringAsFixed(0)} kcal',
-                    ),
+            child: SafeArea(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.only(bottom: 140),
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(minHeight: screenHeight),
+                  child: Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: _buildContent(),
                   ),
-                );
-              },
+                ),
+              ),
             ),
           ),
 
-          const SizedBox(height: 40),
+          // ================= FLOATING CHATBOT =================
+          FloatingChatbot(
+            onTap: () {
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(content: Text('Chatbot dibuka 🤖')),
+              );
+            },
+          ),
         ],
       ),
+    );
+  }
+
+  Widget _buildContent() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text(
+          'Smart Health Sense',
+          style: TextStyle(
+            fontSize: 26,
+            fontWeight: FontWeight.bold,
+            color: Colors.white,
+          ),
+        ),
+        const SizedBox(height: 20),
+
+        _buildDetectionCard(
+          title: 'Deteksi BMI',
+          subtitle: 'Foto tubuh untuk estimasi BMI',
+          icon: Icons.person,
+          onTap: () => _pickImage(ImageSource.camera, false),
+          onLongPress: () => _pickImage(ImageSource.gallery, false),
+        ),
+        const SizedBox(height: 16),
+
+        _buildDetectionCard(
+          title: 'Deteksi Kalori Makanan',
+          subtitle: 'Foto makanan untuk estimasi kalori',
+          icon: Icons.fastfood,
+          onTap: () => _pickImage(ImageSource.camera, true),
+          onLongPress: () => _pickImage(ImageSource.gallery, true),
+        ),
+
+        if (_image != null) ...[
+          const SizedBox(height: 20),
+          Center(
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(12),
+              child: Image.file(_image!, height: 200),
+            ),
+          ),
+        ],
+
+        const SizedBox(height: 30),
+
+        _buildTextField(_nameController, 'Nama Lengkap', Icons.person),
+        _buildTextField(_ageController, 'Usia', Icons.cake, isNumber: true),
+        _buildTextField(
+          _heightController,
+          'Tinggi (cm)',
+          Icons.height,
+          isNumber: true,
+        ),
+        _buildTextField(
+          _weightController,
+          'Berat (kg)',
+          Icons.monitor_weight,
+          isNumber: true,
+        ),
+
+        const SizedBox(height: 10),
+        SizedBox(
+          width: double.infinity,
+          child: ElevatedButton(
+            onPressed: _calculateBMI,
+            child: const Text('Hitung BMI'),
+          ),
+        ),
+
+        const SizedBox(height: 30),
+        const Divider(color: Colors.grey),
+
+        _buildTextField(_foodNameController, 'Nama Makanan', Icons.fastfood),
+        _buildTextField(
+          _portionController,
+          'Porsi (gram)',
+          Icons.scale,
+          isNumber: true,
+        ),
+
+        SizedBox(
+          width: double.infinity,
+          child: ElevatedButton.icon(
+            icon: const Icon(Icons.restaurant),
+            label: const Text('Analisis Kalori'),
+            onPressed: _analyzeFoodManual,
+          ),
+        ),
+      ],
     );
   }
 

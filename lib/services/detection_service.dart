@@ -4,8 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:path/path.dart' as path;
 
 class DetectionService {
-  static const String baseUrl =
-      "https://backend-leapcell-izathbsl2700-7il5gh7b.leapcell.dev/api";
+  static const String baseUrl = "https://66vwqpgt-5000.asse.devtunnels.ms/api";
 
   static Future<Map<String, dynamic>> uploadBodyImage(File image) async {
     final prefs = await SharedPreferences.getInstance();

@@ -1,270 +1,166 @@
 import 'package:flutter/material.dart';
+import '../data/user_state.dart';
+import 'recommendation_makanan.dart';
 import 'recommendation_screen.dart';
+import '../widgets/floating_chatbot.dart';
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return Stack(
-      children: [
-        // ================= MAIN CONTENT =================
-        SingleChildScrollView(
-          padding: const EdgeInsets.all(16.0),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text(
-                'Selamat Datang di Smart Health Sense',
-                style: TextStyle(
-                  fontSize: 24,
-                  fontWeight: FontWeight.bold,
-                  color: Colors.white,
-                ),
-              ),
-              const SizedBox(height: 20),
+    return Scaffold(
+      body: Stack(
+        children: [
+          // ================= MAIN CONTENT =================
+          Positioned.fill(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _buildBMICard(),
+                  const SizedBox(height: 24),
+                  _buildUserSummary(),
+                  const SizedBox(height: 24),
 
-              // ================= BMI SUMMARY =================
-              Card(
-                color: Colors.grey[900],
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Padding(
-                  padding: const EdgeInsets.all(16.0),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+                  const Text(
+                    '⚡ Rekomendasi Cepat',
+                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                  ),
+                  const SizedBox(height: 12),
+
+                  Row(
                     children: [
-                      const Text(
-                        'Ringkasan BMI',
-                        style: TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.bold,
-                          color: Colors.white,
+                      Expanded(
+                        child: _quickCard(
+                          icon: Icons.restaurant,
+                          title: 'Makanan & Minuman',
+                          description:
+                              'Rekomendasi makanan bergizi dan minuman sehat',
+                          color: Colors.green,
+                          onTap: () {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (_) =>
+                                    const RecommendationMakananScreen(),
+                              ),
+                            );
+                          },
                         ),
                       ),
-                      const SizedBox(height: 10),
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          const Text(
-                            'BMI Terakhir:',
-                            style: TextStyle(color: Colors.grey),
-                          ),
-                          Text(
-                            '24.5',
-                            style: const TextStyle(
-                              fontSize: 20,
-                              fontWeight: FontWeight.bold,
-                              color: Color(0xFF00BFA5),
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 10),
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          const Text(
-                            'Status Tubuh:',
-                            style: TextStyle(color: Colors.grey),
-                          ),
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 12,
-                              vertical: 4,
-                            ),
-                            decoration: BoxDecoration(
-                              color: const Color(0xFF00BFA5).withOpacity(0.2),
-                              borderRadius: BorderRadius.circular(12),
-                              border: Border.all(
-                                color: const Color(0xFF00BFA5),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: _quickCard(
+                          icon: Icons.fitness_center,
+                          title: 'Olahraga & Pola Tidur',
+                          description: 'Aktivitas fisik dan saran tidur sehat',
+                          color: Colors.orange,
+                          onTap: () {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (_) => const RecommendationScreen(),
                               ),
-                            ),
-                            child: const Text(
-                              'Normal',
-                              style: TextStyle(
-                                color: Color(0xFF00BFA5),
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                          ),
-                        ],
+                            );
+                          },
+                        ),
                       ),
                     ],
                   ),
-                ),
-              ),
-
-              const SizedBox(height: 20),
-
-              // ================= QUICK RECOMMENDATION =================
-              const Text(
-                'Rekomendasi Cepat',
-                style: TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.bold,
-                  color: Colors.white,
-                ),
-              ),
-              const SizedBox(height: 10),
-
-              Row(
-                children: [
-                  Expanded(
-                    child: GestureDetector(
-                      onTap: () {
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (context) => const RecommendationScreen(),
-                          ),
-                        );
-                      },
-                      child: Card(
-                        color: Colors.grey[900],
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: const Padding(
-                          padding: EdgeInsets.all(16.0),
-                          child: Column(
-                            children: [
-                              Icon(
-                                Icons.restaurant,
-                                color: Color(0xFF00BFA5),
-                                size: 40,
-                              ),
-                              SizedBox(height: 8),
-                              Text(
-                                'Pola Makan Sehat',
-                                style: TextStyle(
-                                  color: Colors.white,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                                textAlign: TextAlign.center,
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 16),
-                  Expanded(
-                    child: GestureDetector(
-                      onTap: () {
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (context) => const RecommendationScreen(),
-                          ),
-                        );
-                      },
-                      child: Card(
-                        color: Colors.grey[900],
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: const Padding(
-                          padding: EdgeInsets.all(16.0),
-                          child: Column(
-                            children: [
-                              Icon(
-                                Icons.schedule,
-                                color: Color(0xFF00BFA5),
-                                size: 40,
-                              ),
-                              SizedBox(height: 8),
-                              Text(
-                                'Jadwal & Rekomendasi',
-                                style: TextStyle(
-                                  color: Colors.white,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                                textAlign: TextAlign.center,
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
                 ],
               ),
+            ),
+          ),
 
-              // ================= RECENT ACTIVITY =================
-              const SizedBox(height: 24),
-              const Text(
-                'Aktivitas Terbaru',
-                style: TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.bold,
-                  color: Colors.white,
-                ),
-              ),
+          // ================= CHATBOT FLOATING =================
+          FloatingChatbot(
+            onTap: () {
+              Navigator.pushNamed(context, '/chatbot');
+            },
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildBMICard() {
+    return Card(
+      elevation: 3,
+      child: ListTile(
+        leading: const Icon(Icons.monitor_weight, size: 40),
+        title: Text(
+          UserState.bmi == null
+              ? 'BMI Belum Dihitung'
+              : 'BMI: ${UserState.bmi!.toStringAsFixed(1)}',
+          style: const TextStyle(fontWeight: FontWeight.bold),
+        ),
+        subtitle: Text(
+          UserState.bmiCategory == null
+              ? 'Rekomendasi umum ditampilkan'
+              : 'Status Gizi: ${UserState.bmiCategory}',
+        ),
+      ),
+    );
+  }
+
+  Widget _buildUserSummary() {
+    return Card(
+      color: const Color.fromARGB(255, 0, 253, 13),
+      child: ListTile(
+        leading: const Icon(Icons.health_and_safety, color: Colors.teal),
+        title: const Text(
+          'Ringkasan Kesehatan',
+          style: TextStyle(fontWeight: FontWeight.bold),
+        ),
+        subtitle: Text(
+          UserState.lastActivity == null
+              ? 'Belum ada aktivitas tercatat'
+              : 'Aktivitas terakhir: ${UserState.lastActivity}',
+        ),
+      ),
+    );
+  }
+
+  Widget _quickCard({
+    required IconData icon,
+    required String title,
+    required String description,
+    required Color color,
+    required VoidCallback onTap,
+  }) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(12),
+      child: Card(
+        elevation: 2,
+        color: color.withOpacity(0.1),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            children: [
+              Icon(icon, size: 42, color: color),
               const SizedBox(height: 10),
-              Card(
-                color: Colors.grey[900],
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
+              Text(
+                title,
+                style: const TextStyle(
+                  fontWeight: FontWeight.bold,
+                  fontSize: 14,
                 ),
-                child: const ListTile(
-                  leading: Icon(Icons.camera_alt, color: Color(0xFF00BFA5)),
-                  title: Text(
-                    'Deteksi BMI',
-                    style: TextStyle(color: Colors.white),
-                  ),
-                  subtitle: Text(
-                    '2 jam yang lalu',
-                    style: TextStyle(color: Colors.grey),
-                  ),
-                  trailing: Text(
-                    '24.5',
-                    style: TextStyle(
-                      color: Color(0xFF00BFA5),
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                ),
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 6),
+              Text(
+                description,
+                style: const TextStyle(fontSize: 12),
+                textAlign: TextAlign.center,
               ),
             ],
           ),
         ),
-
-        // ================= FLOATING CHATBOT BUTTON =================
-        Positioned(
-          bottom: 24,
-          right: 24,
-          child: GestureDetector(
-            onTap: () {
-              Navigator.pushNamed(context, '/chatbot');
-            },
-            child: Container(
-              width: 64,
-              height: 64,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                gradient: const LinearGradient(
-                  colors: [Color(0xFF00BFA5), Color(0xFF1DE9B6)],
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                ),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withOpacity(0.3),
-                    blurRadius: 10,
-                    offset: const Offset(0, 4),
-                  ),
-                ],
-              ),
-              child: const Center(
-                child: Icon(Icons.smart_toy, color: Colors.white, size: 32),
-              ),
-            ),
-          ),
-        ),
-      ],
+      ),
     );
   }
 }

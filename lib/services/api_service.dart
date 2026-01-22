@@ -5,7 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 class ApiService {
   static const String baseUrl =
-      'https://backend-leapcell-izathbsl2700-7il5gh7b.leapcell.dev/api';
+      'https://66vwqpgt-5000.asse.devtunnels.ms/api';
 
   // ==========================
   // LOGIN GOOGLE

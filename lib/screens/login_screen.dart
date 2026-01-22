@@ -34,9 +34,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
     try {
       final response = await http.post(
-        Uri.parse(
-          'https://backend-leapcell-izathbsl2700-7il5gh7b.leapcell.dev/api/auth/login',
-        ),
+        Uri.parse('https://66vwqpgt-5000.asse.devtunnels.ms/api/auth/login'),
         headers: {'Content-Type': 'application/json'},
         body: jsonEncode({
           'email': emailController.text,
